@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>FaceAttend v3 — School Attendance</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#07090f;--s1:#0d1117;--s2:#111827;--s3:#1a2235;
+  --border:#1e2d45;--accent:#3b82f6;--green:#10b981;
+  --red:#ef4444;--yellow:#f59e0b;--purple:#8b5cf6;
+  --orange:#f97316;--text:#f1f5f9;--muted:#475569;--muted2:#64748b;
+  --r:12px;--font:'Plus Jakarta Sans',sans-serif;--mono:'JetBrains Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;display:flex;flex-direction:column}
+
+header{display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:60px;background:var(--s1);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.logo{font-size:20px;font-weight:800;letter-spacing:-.3px}
+.logo em{color:var(--accent);font-style:normal}
+.v3{font-size:10px;background:var(--accent);color:#fff;padding:2px 6px;border-radius:4px;margin-left:6px;font-weight:600;vertical-align:middle}
+.hstats{display:flex;gap:24px}
+.hs{font-family:var(--mono);font-size:11px;color:var(--muted2);text-align:center}
+.hs strong{display:block;font-size:16px;font-weight:700;color:var(--text);font-family:var(--font)}
+.hs strong.g{color:var(--green)}.hs strong.r{color:var(--red)}
+
+.layout{display:flex;flex:1;overflow:hidden}
+nav{width:215px;min-width:215px;background:var(--s1);border-right:1px solid var(--border);padding:20px 10px;display:flex;flex-direction:column;gap:2px}
+.nb{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:8px;font-size:13.5px;font-weight:500;color:var(--muted2);cursor:pointer;border:none;background:transparent;text-align:left;width:100%;transition:all .15s}
+.nb:hover{background:var(--s2);color:var(--text)}
+.nb.active{background:#0f2040;color:var(--accent)}
+.nb .ic{font-size:16px;width:20px;text-align:center}
+.nb .new-badge{margin-left:auto;background:var(--green);color:#000;font-size:9px;padding:2px 5px;border-radius:10px;font-weight:700}
+
+main{flex:1;padding:28px;overflow-y:auto}
+.page{display:none;animation:fi .2s ease}
+.page.active{display:block}
+@keyframes fi{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+h1{font-size:26px;font-weight:800;letter-spacing:-.4px;margin-bottom:3px}
+.sub{color:var(--muted2);font-size:13.5px;margin-bottom:24px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px;margin-bottom:22px}
+.card{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:18px}
+.card-lbl{font-size:11px;color:var(--muted2);font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.card-val{font-size:34px;font-weight:800;line-height:1.1;margin:5px 0}
+.card-sub{font-size:11px;color:var(--muted)}
+.ca{color:var(--accent)}.cg{color:var(--green)}.cr{color:var(--red)}.cy{color:var(--yellow)}.cp{color:var(--purple)}
+
+.box{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:22px;margin-bottom:20px}
+.box-title{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+
+.frow{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.fg{display:flex;flex-direction:column;gap:5px;flex:1;min-width:140px}
+label{font-size:11px;color:var(--muted2);font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em}
+input[type=text],input[type=date],select,textarea{background:var(--s3);border:1px solid var(--border);color:var(--text);padding:9px 12px;border-radius:8px;font-family:var(--font);font-size:13.5px;outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+
+.drop-zone{border:2px dashed var(--border);border-radius:var(--r);padding:30px 20px;text-align:center;cursor:pointer;transition:all .2s;background:var(--s3);position:relative}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--accent);background:#0d1e3a}
+.drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop-icon{font-size:32px;margin-bottom:8px}
+.drop-text{font-size:14px;font-weight:600}
+.drop-sub{font-size:12px;color:var(--muted2);margin-top:4px}
+
+.photo-previews{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.pitem{position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;border:2px solid var(--border)}
+.pitem img{width:100%;height:100%;object-fit:cover}
+.pitem .rm{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.75);color:#fff;border:none;border-radius:50%;width:18px;height:18px;font-size:10px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 18px;border-radius:8px;font-family:var(--font);font-size:13.5px;font-weight:600;cursor:pointer;transition:all .15s;border:none}
+.btn-p{background:var(--accent);color:#fff}.btn-p:hover{background:#2563eb}
+.btn-g{background:var(--green);color:#000}.btn-g:hover{filter:brightness(1.1)}
+.btn-o{background:transparent;color:var(--text);border:1px solid var(--border)}.btn-o:hover{border-color:var(--accent);color:var(--accent)}
+.btn-d{background:#1f0e0e;color:var(--red);border:1px solid #3d1515}.btn-d:hover{background:#2a1313}
+.btn-v{background:#1a0d2e;color:var(--purple);border:1px solid #3b1f6b}.btn-v:hover{background:#231040}
+.btn-y{background:#1f1200;color:var(--yellow);border:1px solid #4a2f00}.btn-y:hover{background:#2a1900}
+.btn-sm{padding:5px 11px;font-size:12px;border-radius:6px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+.cam-wrap{position:relative;background:#000;border-radius:var(--r);overflow:hidden;border:2px solid var(--border);max-width:580px}
+.cam-wrap video{width:100%;display:block}
+.cam-wrap canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cam-status{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;font-family:var(--mono);font-size:11px;padding:4px 12px;border-radius:20px;white-space:nowrap;max-width:90%;text-align:center}
+
+/* Voice welcome overlay */
+#voice-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:200;
+  display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;
+  animation:fi .3s ease;
+}
+#voice-overlay.show{display:flex}
+.vo-avatar{width:120px;height:120px;border-radius:50%;border:4px solid var(--green);object-fit:cover;background:var(--s2)}
+.vo-name{font-size:32px;font-weight:800;color:var(--green)}
+.vo-msg{font-size:18px;color:var(--muted2)}
+.vo-wave{display:flex;gap:5px;align-items:center;margin-top:8px}
+.vo-bar{width:4px;border-radius:3px;background:var(--green);animation:wave 1s ease-in-out infinite}
+.vo-bar:nth-child(1){height:12px;animation-delay:0s}
+.vo-bar:nth-child(2){height:24px;animation-delay:.15s}
+.vo-bar:nth-child(3){height:18px;animation-delay:.3s}
+.vo-bar:nth-child(4){height:30px;animation-delay:.45s}
+.vo-bar:nth-child(5){height:18px;animation-delay:.6s}
+.vo-bar:nth-child(6){height:24px;animation-delay:.75s}
+.vo-bar:nth-child(7){height:12px;animation-delay:.9s}
+@keyframes wave{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.4)}}
+
+/* Scan results */
+.scan-results{display:flex;flex-direction:column;gap:8px;max-height:400px;overflow-y:auto}
+.sr{display:flex;align-items:center;gap:10px;background:var(--s3);border:1px solid var(--border);border-radius:9px;padding:10px 14px;animation:fi .15s ease}
+.sr.new-mark{border-color:var(--green)}
+.sr.already{border-color:var(--muted);opacity:.7}
+.sr.unknown{border-color:var(--red)}
+.sr .ava{width:38px;height:38px;border-radius:8px;background:var(--s2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;overflow:hidden}
+.sr .ava img{width:100%;height:100%;object-fit:cover}
+.sr .sname{font-weight:600;font-size:14px}
+.sr .smeta{font-family:var(--mono);font-size:11px;color:var(--muted2)}
+.sr .badge{margin-left:auto;font-family:var(--mono);font-size:11px;padding:3px 10px;border-radius:20px;white-space:nowrap;flex-shrink:0}
+.bp{background:#052e16;color:var(--green);border:1px solid #14532d}
+.ba{background:#1a1a1a;color:var(--muted2);border:1px solid #2a2a2a}
+.bu{background:#1f0e0e;color:var(--red);border:1px solid #450a0a}
+.bn{background:#0c1a40;color:var(--accent);border:1px solid #1e3a8a}
+
+/* Voice check-in */
+.mic-btn{
+  width:80px;height:80px;border-radius:50%;
+  background:var(--purple);color:#fff;
+  font-size:32px;border:none;cursor:pointer;
+  transition:all .2s;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 0 0 rgba(139,92,246,.4);
+}
+.mic-btn:hover{background:#7c3aed;transform:scale(1.05)}
+.mic-btn.listening{
+  background:#7c3aed;
+  animation:pulse 1.5s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(139,92,246,.4)}50%{box-shadow:0 0 0 20px rgba(139,92,246,0)}}
+.mic-status{font-family:var(--mono);font-size:13px;color:var(--muted2);margin-top:8px;text-align:center}
+.transcript-box{background:var(--s3);border:1px solid var(--border);border-radius:8px;padding:12px 16px;font-size:15px;min-height:48px;margin:12px 0;color:var(--text);font-style:italic}
+
+.tw{overflow-x:auto;border-radius:var(--r);border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+thead{background:var(--s2)}
+th{padding:11px 14px;text-align:left;font-family:var(--mono);font-size:10.5px;color:var(--muted2);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border);font-weight:500}
+td{padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--s2)}
+.sthumb{width:34px;height:34px;border-radius:6px;object-fit:cover;background:var(--s3);border:1px solid var(--border)}
+.method-badge{font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:10px}
+.m-face{background:#0c1a40;color:var(--accent);border:1px solid #1e3a8a}
+.m-voice{background:#1a0d2e;color:var(--purple);border:1px solid #3b1f6b}
+.m-manual{background:#1f1200;color:var(--yellow);border:1px solid #4a2f00}
+
+.absent-pills{display:flex;flex-wrap:wrap;gap:7px}
+.apill{background:#1f0e0e;border:1px solid #3d1515;color:var(--red);border-radius:20px;padding:4px 12px;font-size:12.5px}
+
+.toggle-row{display:flex;align-items:center;gap:8px;margin-top:10px}
+.toggle{position:relative;width:38px;height:22px;background:var(--border);border-radius:11px;cursor:pointer;transition:background .2s;border:none}
+.toggle.on{background:var(--accent)}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;background:#fff;border-radius:50%;transition:transform .2s}
+.toggle.on::after{transform:translateX(16px)}
+.toggle-lbl{font-size:13px;color:var(--muted2)}
+
+.spinner{width:18px;height:18px;border:2px solid #1e3a8a;border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.uploading{display:flex;align-items:center;gap:10px;background:#0c1a40;border:1px solid #1e3a8a;color:var(--accent);border-radius:9px;padding:12px 16px;font-size:13px;font-weight:500}
+
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:14px}
+.step{background:var(--s3);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.step-num{font-size:22px;margin-bottom:6px}
+.step-title{font-weight:700;font-size:13.5px;margin-bottom:3px}
+.step-desc{font-size:12px;color:var(--muted2);line-height:1.5}
+
+#toast{position:fixed;bottom:20px;right:20px;z-index:998;background:var(--s2);border:1px solid var(--border);padding:11px 18px;border-radius:9px;font-size:13px;max-width:340px;display:none;box-shadow:0 8px 32px rgba(0,0,0,.6);animation:fi .2s ease}
+
+/* Tabs */
+.tabs{display:flex;gap:2px;margin-bottom:20px;background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:4px}
+.tab{flex:1;padding:8px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--muted2);transition:all .15s;text-align:center}
+.tab.active{background:var(--s3);color:var(--text)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+</style>
+</head>
+<body>
+
+<!-- Voice Welcome Overlay -->
+<div id="voice-overlay">
+  <img id="vo-img" class="vo-avatar" src="" alt="">
+  <div class="vo-name" id="vo-name"></div>
+  <div class="vo-msg">Welcome to School! 🎓</div>
+  <div class="vo-wave">
+    <div class="vo-bar"></div><div class="vo-bar"></div><div class="vo-bar"></div>
+    <div class="vo-bar"></div><div class="vo-bar"></div><div class="vo-bar"></div>
+    <div class="vo-bar"></div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">Face<em>Attend</em><span class="v3">v3</span></div>
+  <div class="hstats">
+    <div class="hs"><strong id="h-total">–</strong>Students</div>
+    <div class="hs"><strong id="h-present" class="g">–</strong>Present</div>
+    <div class="hs"><strong id="h-absent" class="r">–</strong>Absent</div>
+    <div class="hs" id="h-date" style="color:var(--muted2);font-size:12px;align-self:center"></div>
+  </div>
+</header>
+
+<div class="layout">
+<nav>
+  <button class="nb active" data-page="dashboard"><span class="ic">📊</span>Dashboard</button>
+  <button class="nb" data-page="attendance"><span class="ic">📸</span>Take Attendance</button>
+  <button class="nb" data-page="voice"><span class="ic">🎤</span>Voice Check-in<span class="new-badge">NEW</span></button>
+  <button class="nb" data-page="register"><span class="ic">➕</span>Register Student</button>
+  <button class="nb" data-page="students"><span class="ic">👥</span>Students</button>
+  <button class="nb" data-page="records"><span class="ic">📋</span>Records</button>
+  <button class="nb" data-page="train"><span class="ic">🧠</span>Train Model</button>
+</nav>
+
+<main>
+
+<!-- ═══ DASHBOARD ═══ -->
+<div class="page active" id="page-dashboard">
+  <h1>Dashboard</h1>
+  <p class="sub">Today's overview — <span id="dash-date"></span></p>
+  <div class="cards">
+    <div class="card"><div class="card-lbl">Total Students</div><div class="card-val ca" id="s-total">–</div><div class="card-sub">registered</div></div>
+    <div class="card"><div class="card-lbl">Present Today</div><div class="card-val cg" id="s-present">–</div><div class="card-sub">marked today</div></div>
+    <div class="card"><div class="card-lbl">Absent Today</div><div class="card-val cr" id="s-absent">–</div><div class="card-sub">not yet seen</div></div>
+    <div class="card"><div class="card-lbl">Model Status</div><div class="card-val" id="s-model" style="font-size:28px">–</div><div class="card-sub" id="s-model-sub"></div></div>
+  </div>
+  <div class="box">
+    <div class="box-title">⚠️ Absent Students</div>
+    <div class="absent-pills" id="absent-pills"><span style="color:var(--muted2);font-size:13px">Loading…</span></div>
+  </div>
+  <div class="box">
+    <div class="box-title">Quick Actions</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-p" onclick="nav('attendance')">📸 Face Attendance</button>
+      <button class="btn btn-v" onclick="nav('voice')">🎤 Voice Check-in</button>
+      <button class="btn btn-o" onclick="nav('register')">➕ Register Student</button>
+      <button class="btn btn-o" onclick="nav('records')">📋 View Records</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TAKE ATTENDANCE ═══ -->
+<div class="page" id="page-attendance">
+  <h1>Take Attendance</h1>
+  <p class="sub">Live webcam • Strict face matching • Already-present students are skipped • Voice welcome on detection</p>
+
+  <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
+    <div>
+      <div class="cam-wrap" style="width:520px;max-width:100%">
+        <video id="av" autoplay playsinline muted></video>
+        <canvas id="ac"></canvas>
+        <div class="cam-status" id="a-status">Camera off</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn btn-p" id="btn-start-a" onclick="startAttCam()">▶ Start Camera</button>
+        <button class="btn btn-o" id="btn-stop-a"  onclick="stopAttCam()" disabled>⏹ Stop</button>
+        <button class="btn btn-g" id="btn-scan"    onclick="scanOnce()" disabled>🔍 Scan Now</button>
+      </div>
+      <div class="toggle-row">
+        <button class="toggle" id="auto-toggle" onclick="toggleAuto()"></button>
+        <span class="toggle-lbl">Auto-scan every 3 seconds</span>
+      </div>
+      <div style="margin-top:14px;padding:10px 14px;background:var(--s3);border-radius:8px;border:1px solid var(--border);font-size:12px;color:var(--muted2);line-height:1.8">
+        🟢 Green box = Recognized &amp; Marked<br>
+        🟡 Yellow box = Already present (skipped)<br>
+        🔴 Red box = Unknown face
+      </div>
+    </div>
+    <div style="flex:1;min-width:220px">
+      <div style="margin-bottom:14px">
+        <label>Attendance Date</label>
+        <input type="date" id="att-date" style="max-width:180px;margin-top:5px">
+      </div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--muted2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em">Live Results</div>
+      <div class="scan-results" id="scan-results">
+        <div style="color:var(--muted2);font-size:13px">Start camera and scan…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ VOICE CHECK-IN ═══ -->
+<div class="page" id="page-voice">
+  <h1>🎤 Voice Check-in</h1>
+  <p class="sub">Use when camera is unavailable — speak or type student name/ID to mark present</p>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('mic')">🎙️ Microphone</button>
+    <button class="tab" onclick="switchTab('manual')">⌨️ Manual Entry</button>
+  </div>
+
+  <!-- Microphone tab -->
+  <div class="tab-panel active" id="tab-mic">
+    <div class="box">
+      <div class="box-title">🎙️ Speak Student Name or ID</div>
+      <p style="color:var(--muted2);font-size:13px;margin-bottom:20px">
+        Click the microphone and say the student's <strong style="color:var(--text)">full name</strong>
+        or <strong style="color:var(--text)">student ID</strong> (e.g. "Ali Hassan" or "S001").
+        Works even when the camera is off.
+      </p>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:20px">
+        <button class="mic-btn" id="mic-btn" onclick="toggleMic()">🎤</button>
+        <div class="mic-status" id="mic-status">Click microphone to start</div>
+      </div>
+      <div style="font-family:var(--mono);font-size:11px;color:var(--muted2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">Heard</div>
+      <div class="transcript-box" id="transcript">Say a student's name or ID…</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-v" id="btn-voice-checkin" onclick="doVoiceCheckin()" disabled>✅ Mark Present</button>
+        <button class="btn btn-o btn-sm" onclick="clearTranscript()">Clear</button>
+      </div>
+      <div id="voice-result" style="margin-top:14px"></div>
+    </div>
+    <div class="box">
+      <div class="box-title">💡 Tips</div>
+      <ul style="color:var(--muted2);font-size:13px;line-height:2;padding-left:18px">
+        <li>Speak clearly and at normal pace</li>
+        <li>Say the full name as registered, e.g. <em style="color:var(--text)">"Ali Hassan"</em></li>
+        <li>Or say the student ID, e.g. <em style="color:var(--text)">"S zero zero one"</em></li>
+        <li>Browser must have microphone permission</li>
+        <li>Works in Chrome, Edge, Safari (not Firefox)</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Manual entry tab -->
+  <div class="tab-panel" id="tab-manual">
+    <div class="box">
+      <div class="box-title">⌨️ Manual Check-in</div>
+      <p style="color:var(--muted2);font-size:13px;margin-bottom:16px">
+        Type the student's name or ID and click Mark Present.
+      </p>
+      <div class="fg" style="max-width:320px;margin-bottom:14px">
+        <label>Student Name or ID</label>
+        <input type="text" id="manual-query" placeholder="e.g. Ali Hassan or S001"
+          onkeydown="if(event.key==='Enter') doManualCheckin()">
+      </div>
+      <div style="margin-bottom:14px">
+        <label>Date</label>
+        <input type="date" id="manual-date" style="max-width:180px;margin-top:5px">
+      </div>
+      <button class="btn btn-y" onclick="doManualCheckin()">✅ Mark Present</button>
+      <div id="manual-result" style="margin-top:14px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ REGISTER STUDENT ═══ -->
+<div class="page" id="page-register">
+  <h1>Register Student</h1>
+  <p class="sub">Add a new student and upload their photo(s) — no live camera needed</p>
+
+  <div class="box">
+    <div class="box-title">📝 Student Info</div>
+    <div class="frow">
+      <div class="fg"><label>Student ID *</label><input type="text" id="r-id" placeholder="e.g. S001"></div>
+      <div class="fg"><label>Full Name *</label><input type="text" id="r-name" placeholder="e.g. Ali Hassan"></div>
+      <div class="fg"><label>Class / Section</label><input type="text" id="r-class" placeholder="e.g. 10-A"></div>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="box-title">📷 Upload Face Photos</div>
+    <p style="color:var(--muted2);font-size:13px;margin-bottom:14px">
+      Upload <strong style="color:var(--text)">1–5 clear front-facing photos</strong>.
+      Each photo generates 7 training samples automatically.
+      More photos = better accuracy.
+    </p>
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" id="photo-input" accept="image/*" multiple onchange="handleFiles(this.files)">
+      <div class="drop-icon">🖼️</div>
+      <div class="drop-text">Click to upload or drag & drop</div>
+      <div class="drop-sub">JPG, PNG, WEBP • Up to 5 photos • Clear face required</div>
+    </div>
+    <div class="photo-previews" id="photo-previews"></div>
+  </div>
+
+  <div id="reg-status"></div>
+  <button class="btn btn-p" id="btn-register" onclick="registerStudent()">➕ Register Student</button>
+</div>
+
+<!-- ═══ STUDENTS ═══ -->
+<div class="page" id="page-students">
+  <h1>Students</h1>
+  <p class="sub">All registered students</p>
+  <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap">
+    <input type="text" id="s-search" placeholder="Search by name or ID…" style="max-width:240px" oninput="renderStudents()">
+    <button class="btn btn-o btn-sm" onclick="loadStudents()">🔄 Refresh</button>
+  </div>
+  <div class="tw">
+    <table>
+      <thead><tr><th></th><th>ID</th><th>Name</th><th>Class</th><th>Samples</th><th>Registered</th><th></th></tr></thead>
+      <tbody id="s-tbody"><tr><td colspan="7" style="text-align:center;color:var(--muted2);padding:24px">Loading…</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══ RECORDS ═══ -->
+<div class="page" id="page-records">
+  <h1>Attendance Records</h1>
+  <p class="sub">Daily logs — face and voice check-ins</p>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px">
+    <input type="date" id="rec-date" style="max-width:180px">
+    <button class="btn btn-o btn-sm" onclick="loadRecords()">🔍 Filter</button>
+    <button class="btn btn-o btn-sm" onclick="exportCSV()">⬇ Export CSV</button>
+    <button class="btn btn-d btn-sm" onclick="clearRecords()">🗑 Clear Day</button>
+  </div>
+  <div class="tw">
+    <table>
+      <thead><tr><th>#</th><th>ID</th><th>Name</th><th>Class</th><th>Time</th><th>Method</th><th>Confidence</th></tr></thead>
+      <tbody id="rec-tbody"><tr><td colspan="7" style="text-align:center;color:var(--muted2);padding:24px">Select a date above</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══ TRAIN MODEL ═══ -->
+<div class="page" id="page-train">
+  <h1>Train Model</h1>
+  <p class="sub">Build the multi-metric face recognition model</p>
+  <div class="box">
+    <div class="box-title">🧠 Train Recognition Model</div>
+    <p style="color:var(--muted2);font-size:13px;margin-bottom:18px">
+      Uses <strong style="color:var(--text)">LBP texture + HOG shape + pixel intensity</strong> combined
+      with strict dual-threshold verification to prevent false matches.
+      Re-train after adding or deleting students.
+    </p>
+    <button class="btn btn-p" id="btn-train" onclick="trainModel()">🧠 Train Now</button>
+    <div id="train-log" style="margin-top:16px;font-family:var(--mono);font-size:13px;color:var(--muted2);min-height:30px"></div>
+  </div>
+  <div class="box">
+    <div class="box-title">✨ New Features in v3</div>
+    <div class="steps">
+      <div class="step"><div class="step-num">🔊</div><div class="step-title">Voice Welcome</div><div class="step-desc">"Welcome to school, [Name]!" spoken aloud on each recognition</div></div>
+      <div class="step"><div class="step-num">🎯</div><div class="step-title">Strict Matching</div><div class="step-desc">Multi-metric verification prevents false positives</div></div>
+      <div class="step"><div class="step-num">⏭️</div><div class="step-title">Skip Present</div><div class="step-desc">Already-present students are automatically skipped in scans</div></div>
+      <div class="step"><div class="step-num">🎤</div><div class="step-title">Voice Check-in</div><div class="step-desc">Say a name or ID to mark present when camera is unavailable</div></div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── Constants & State ─────────────────────────────────────────────────────────
+const today = new Date().toISOString().split('T')[0];
+document.getElementById('att-date').value   = today;
+document.getElementById('manual-date').value = today;
+document.getElementById('rec-date').value   = today;
+const dateStr = new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+document.getElementById('h-date').textContent  = dateStr;
+document.getElementById('dash-date').textContent = dateStr;
+
+let attStream = null, autoInterval = null, autoOn = false;
+let allStudents = {}, selectedFiles = [], thumbCache = {};
+let recognition = null, micActive = false, lastTranscript = '';
+let voiceOverlayTimer = null;
+
+// ── Navigation ─────────────────────────────────────────────────────────────────
+function nav(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelector(`[data-page="${page}"]`).classList.add('active');
+  if (page === 'students')  loadStudents();
+  if (page === 'records')   loadRecords();
+  if (page === 'dashboard') loadDashboard();
+}
+document.querySelectorAll('.nb').forEach(b => b.addEventListener('click', () => nav(b.dataset.page)));
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['mic','manual'][i] === name));
+  document.querySelectorAll('.tab-panel').forEach((p,i) => p.classList.toggle('active', ['tab-mic','tab-manual'][i] === 'tab-'+name));
+}
+
+// ── Toast ──────────────────────────────────────────────────────────────────────
+let toastT;
+function toast(msg, type='info') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  el.style.borderColor = type==='ok'?'var(--green)':type==='err'?'var(--red)':'var(--border)';
+  el.style.color       = type==='ok'?'var(--green)':type==='err'?'var(--red)':'var(--text)';
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.style.display='none', 3500);
+}
+
+// ── API ────────────────────────────────────────────────────────────────────────
+async function api(path, method='GET', body=null) {
+  const opts = {method, headers:{'Content-Type':'application/json'}};
+  if (body) opts.body = JSON.stringify(body);
+  return (await fetch(path, opts)).json();
+}
+
+// ── Feature 1: Voice Welcome ──────────────────────────────────────────────────
+function speakWelcome(name) {
+  // Text-to-speech
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(`Welcome to school, ${name}!`);
+    utter.rate  = 0.95;
+    utter.pitch = 1.05;
+    utter.volume = 1;
+    // Pick a clear voice if available
+    const voices = window.speechSynthesis.getVoices();
+    const preferred = voices.find(v => v.lang.startsWith('en') && v.name.includes('Google'))
+                   || voices.find(v => v.lang.startsWith('en'))
+                   || voices[0];
+    if (preferred) utter.voice = preferred;
+    window.speechSynthesis.speak(utter);
+  }
+}
+
+function showWelcomeOverlay(name, sid) {
+  const overlay = document.getElementById('voice-overlay');
+  document.getElementById('vo-name').textContent = name;
+  const img = document.getElementById('vo-img');
+  img.src = thumbCache[sid] || '';
+  img.style.display = thumbCache[sid] ? 'block' : 'none';
+  overlay.classList.add('show');
+
+  clearTimeout(voiceOverlayTimer);
+  voiceOverlayTimer = setTimeout(() => overlay.classList.remove('show'), 3000);
+}
+
+document.getElementById('voice-overlay').addEventListener('click', () => {
+  document.getElementById('voice-overlay').classList.remove('show');
+});
+
+// ── Camera ─────────────────────────────────────────────────────────────────────
+async function startAttCam() {
+  try {
+    attStream = await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}});
+    const v = document.getElementById('av');
+    v.srcObject = attStream;
+    setStatus('● Live', 'var(--green)');
+    document.getElementById('btn-start-a').disabled = true;
+    document.getElementById('btn-stop-a').disabled  = false;
+    document.getElementById('btn-scan').disabled    = false;
+  } catch(e) {
+    toast('Camera error: ' + e.message + ' — use Voice Check-in instead', 'err');
+  }
+}
+
+function stopAttCam() {
+  if (attStream) attStream.getTracks().forEach(t => t.stop());
+  attStream = null;
+  clearInterval(autoInterval); autoOn = false;
+  document.getElementById('auto-toggle').classList.remove('on');
+  document.getElementById('btn-start-a').disabled = false;
+  document.getElementById('btn-stop-a').disabled  = true;
+  document.getElementById('btn-scan').disabled    = true;
+  setStatus('Camera off', '');
+}
+
+function toggleAuto() {
+  if (!attStream) { toast('Start the camera first', 'err'); return; }
+  autoOn = !autoOn;
+  document.getElementById('auto-toggle').classList.toggle('on', autoOn);
+  if (autoOn) {
+    autoInterval = setInterval(scanOnce, 3000);
+    toast('Auto-scan ON', 'ok');
+  } else {
+    clearInterval(autoInterval);
+    toast('Auto-scan OFF');
+  }
+}
+
+function setStatus(msg, color) {
+  const el = document.getElementById('a-status');
+  el.textContent = msg;
+  el.style.color = color || '';
+}
+
+function captureFrame(videoEl) {
+  const c = document.createElement('canvas');
+  c.width = videoEl.videoWidth; c.height = videoEl.videoHeight;
+  c.getContext('2d').drawImage(videoEl, 0, 0);
+  return c.toDataURL('image/jpeg', .85);
+}
+
+async function scanOnce() {
+  const v = document.getElementById('av');
+  if (!attStream || !v.videoWidth) return;
+
+  const frame = captureFrame(v);
+  const date  = document.getElementById('att-date').value;
+  setStatus('Scanning…', 'var(--yellow)');
+
+  const data = await api('/api/recognize', 'POST', {frame, date});
+
+  // Draw boxes on canvas
+  const canvas = document.getElementById('ac');
+  const ctx = canvas.getContext('2d');
+  canvas.width = v.videoWidth; canvas.height = v.videoHeight;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (data.faces && data.faces.length) {
+    data.faces.forEach(f => {
+      const [x, y, w, h] = f.box;
+      // Feature 3: colour by status
+      const color = f.status === 'marked_now'       ? '#10b981'
+                  : f.status === 'already_present'  ? '#f59e0b'
+                  : '#ef4444';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x, y, w, h);
+
+      const label = f.name || 'Unknown';
+      ctx.font = 'bold 13px JetBrains Mono, monospace';
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y - 22, tw + 12, 22);
+      ctx.fillStyle = f.status === 'unknown' ? '#fff' : '#000';
+      ctx.fillText(label, x + 6, y - 5);
+    });
+  }
+
+  // Feature 1 & 3: Show welcome overlay + speak for newly marked
+  if (data.newly_marked && data.newly_marked.length > 0) {
+    data.newly_marked.forEach(({sid, name}) => {
+      showWelcomeOverlay(name, sid);
+      speakWelcome(name);
+    });
+    loadHeaderStats();
+  }
+
+  // Update results panel
+  const container = document.getElementById('scan-results');
+  container.innerHTML = '';
+  if (!data.faces || !data.faces.length) {
+    container.innerHTML = `<div style="color:var(--muted2);font-size:13px">${data.message||'No face detected'}</div>`;
+  } else {
+    data.faces.forEach(f => {
+      const thumb = f.student_id && thumbCache[f.student_id]
+        ? `<img src="${thumbCache[f.student_id]}" style="width:100%;height:100%;object-fit:cover">`
+        : (f.student_id ? '👤' : '❓');
+
+      const badgeClass = f.status === 'marked_now'      ? 'bn'
+                       : f.status === 'already_present' ? 'ba'
+                       : 'bu';
+      const badgeText  = f.status === 'marked_now'      ? '✔ Marked Now'
+                       : f.status === 'already_present' ? '⏭ Already Present'
+                       : '? Unknown';
+      const rowClass   = f.status === 'marked_now'      ? 'new-mark'
+                       : f.status === 'already_present' ? 'already'
+                       : 'unknown';
+
+      container.innerHTML += `
+        <div class="sr ${rowClass}">
+          <div class="ava">${thumb}</div>
+          <div>
+            <div class="sname">${f.name}</div>
+            <div class="smeta">${f.student_id||''} · dist: ${f.dist}</div>
+          </div>
+          <span class="badge ${badgeClass}">${badgeText}</span>
+        </div>`;
+    });
+  }
+
+  setStatus(data.message || '● Live', data.newly_marked?.length > 0 ? 'var(--green)' : '');
+  setTimeout(() => { if (attStream) setStatus('● Live', 'var(--green)'); }, 2000);
+}
+
+// ── Feature 4: Voice Check-in ─────────────────────────────────────────────────
+function toggleMic() {
+  if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+    toast('Speech recognition not supported in this browser. Use Chrome or Edge.', 'err');
+    document.getElementById('mic-status').textContent = '❌ Not supported — use Chrome/Edge';
+    return;
+  }
+
+  if (micActive) {
+    stopMic(); return;
+  }
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SpeechRecognition();
+  recognition.lang = 'en-US';
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+  recognition.continuous = false;
+
+  recognition.onstart = () => {
+    micActive = true;
+    document.getElementById('mic-btn').classList.add('listening');
+    document.getElementById('mic-status').textContent = '🎙️ Listening… speak now';
+    document.getElementById('transcript').textContent = '';
+    document.getElementById('transcript').style.color = 'var(--muted2)';
+  };
+
+  recognition.onresult = e => {
+    let interim = '', final = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      if (e.results[i].isFinal) final += t;
+      else interim += t;
+    }
+    const display = final || interim;
+    document.getElementById('transcript').textContent = display;
+    document.getElementById('transcript').style.color = final ? 'var(--text)' : 'var(--muted2)';
+    if (final) {
+      lastTranscript = final.trim();
+      document.getElementById('btn-voice-checkin').disabled = false;
+    }
+  };
+
+  recognition.onerror = e => {
+    document.getElementById('mic-status').textContent = '❌ Error: ' + e.error + ' — try again';
+    stopMic();
+  };
+
+  recognition.onend = () => {
+    stopMic();
+    if (lastTranscript) {
+      document.getElementById('mic-status').textContent = `✅ Heard: "${lastTranscript}" — click Mark Present`;
+    }
+  };
+
+  recognition.start();
+}
+
+function stopMic() {
+  micActive = false;
+  document.getElementById('mic-btn').classList.remove('listening');
+  if (recognition) { try { recognition.stop(); } catch(e) {} }
+  if (!lastTranscript) document.getElementById('mic-status').textContent = 'Click microphone to start';
+}
+
+function clearTranscript() {
+  lastTranscript = '';
+  document.getElementById('transcript').textContent = 'Say a student\'s name or ID…';
+  document.getElementById('transcript').style.color = 'var(--muted2)';
+  document.getElementById('btn-voice-checkin').disabled = true;
+  document.getElementById('mic-status').textContent = 'Click microphone to start';
+  document.getElementById('voice-result').innerHTML = '';
+}
+
+async function doVoiceCheckin() {
+  const query = lastTranscript || document.getElementById('transcript').textContent;
+  if (!query || query === 'Say a student\'s name or ID…') {
+    toast('No speech detected yet', 'err'); return;
+  }
+  const date = today;
+  await performCheckin(query, date, 'voice-result');
+}
+
+async function doManualCheckin() {
+  const query = document.getElementById('manual-query').value.trim();
+  const date  = document.getElementById('manual-date').value;
+  if (!query) { toast('Enter a name or ID', 'err'); return; }
+  await performCheckin(query, date, 'manual-result');
+}
+
+async function performCheckin(query, date, resultId) {
+  const resEl = document.getElementById(resultId);
+  resEl.innerHTML = `<div class="uploading"><div class="spinner"></div>Looking up "${query}"…</div>`;
+
+  const data = await api('/api/voice_checkin', 'POST', {query, date});
+  if (data.ok) {
+    if (data.already_present) {
+      resEl.innerHTML = `<div style="color:var(--yellow);font-size:13px;padding:8px 0">⏭ ${data.message}</div>`;
+      toast(data.message, 'info');
+    } else {
+      resEl.innerHTML = `<div style="color:var(--green);font-size:13px;padding:8px 0">✅ ${data.message}</div>`;
+      toast(data.message, 'ok');
+      // Feature 1: Voice welcome for voice check-in too
+      speakWelcome(data.name);
+      showWelcomeOverlay(data.name, data.student_id);
+      loadHeaderStats();
+    }
+  } else {
+    resEl.innerHTML = `<div style="color:var(--red);font-size:13px;padding:8px 0">❌ ${data.message}</div>`;
+    toast(data.message, 'err');
+  }
+}
+
+// ── Photo Upload ───────────────────────────────────────────────────────────────
+const dropZone = document.getElementById('drop-zone');
+dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag');
+  handleFiles(e.dataTransfer.files);
+});
+
+function handleFiles(files) {
+  const allowed = ['image/jpeg','image/png','image/webp','image/gif','image/bmp'];
+  for (const file of files) {
+    if (!allowed.includes(file.type)) { toast(`Skipped: ${file.name} is not an image`, 'err'); continue; }
+    if (selectedFiles.length >= 5)   { toast('Max 5 photos allowed', 'err'); break; }
+    if (selectedFiles.some(f => f.name===file.name && f.size===file.size)) continue;
+    selectedFiles.push(file);
+  }
+  renderPreviews();
+}
+
+function renderPreviews() {
+  const c = document.getElementById('photo-previews');
+  c.innerHTML = '';
+  selectedFiles.forEach((file, i) => {
+    const url = URL.createObjectURL(file);
+    const div = document.createElement('div');
+    div.className = 'pitem';
+    div.innerHTML = `<img src="${url}"><button class="rm" onclick="removePhoto(${i})">×</button>`;
+    c.appendChild(div);
+  });
+  document.getElementById('drop-zone').querySelector('.drop-text').textContent =
+    selectedFiles.length > 0 ? `${selectedFiles.length} photo(s) selected` : 'Click to upload or drag & drop';
+}
+
+function removePhoto(i) {
+  selectedFiles.splice(i, 1);
+  renderPreviews();
+}
+
+// ── Register ──────────────────────────────────────────────────────────────────
+async function registerStudent() {
+  const sid  = document.getElementById('r-id').value.trim();
+  const name = document.getElementById('r-name').value.trim();
+  const cls  = document.getElementById('r-class').value.trim();
+  const statEl = document.getElementById('reg-status');
+
+  if (!sid || !name) { toast('Student ID and Name are required', 'err'); return; }
+  if (selectedFiles.length === 0) { toast('Upload at least one photo', 'err'); return; }
+
+  const btn = document.getElementById('btn-register');
+  btn.disabled = true;
+  statEl.innerHTML = `<div class="uploading"><div class="spinner"></div>Processing photos…</div>`;
+
+  const fd = new FormData();
+  fd.append('id', sid); fd.append('name', name); fd.append('class', cls);
+  selectedFiles.forEach(f => fd.append('photos', f));
+
+  try {
+    const r    = await fetch('/api/students', {method:'POST', body:fd});
+    const data = await r.json();
+    if (data.ok) {
+      statEl.innerHTML = `<div style="color:var(--green);font-size:13px;padding:8px 0">${data.message}</div>`;
+      toast(data.message, 'ok');
+      document.getElementById('r-id').value = '';
+      document.getElementById('r-name').value = '';
+      document.getElementById('r-class').value = '';
+      selectedFiles = []; renderPreviews();
+      loadHeaderStats();
+    } else {
+      statEl.innerHTML = `<div style="color:var(--red);font-size:13px;padding:8px 0">⚠️ ${data.error}</div>`;
+      toast(data.error, 'err');
+    }
+  } catch(e) {
+    statEl.innerHTML = `<div style="color:var(--red);font-size:13px">Network error: ${e.message}</div>`;
+  }
+  btn.disabled = false;
+}
+
+// ── Students table ────────────────────────────────────────────────────────────
+async function loadStudents() {
+  const data = await api('/api/students');
+  allStudents = data;
+  Object.entries(data).forEach(([sid, s]) => { if (s.thumb) thumbCache[sid] = s.thumb; });
+  renderStudents();
+}
+
+function renderStudents() {
+  const q = document.getElementById('s-search').value.toLowerCase();
+  const tbody = document.getElementById('s-tbody');
+  const rows = Object.entries(allStudents).filter(([sid,s]) =>
+    !q || sid.toLowerCase().includes(q) || s.name.toLowerCase().includes(q));
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted2);padding:24px">No students found</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(([sid,s]) => `
+    <tr>
+      <td>${s.thumb ? `<img class="sthumb" src="${s.thumb}">` : '<div class="sthumb" style="display:flex;align-items:center;justify-content:center">👤</div>'}</td>
+      <td><span style="font-family:var(--mono);font-size:12px">${sid}</span></td>
+      <td style="font-weight:500">${s.name}</td>
+      <td style="color:var(--muted2)">${s.class||'–'}</td>
+      <td><span style="color:${s.face_samples>=7?'var(--green)':s.face_samples>0?'var(--yellow)':'var(--red)'}">${s.face_samples}</span></td>
+      <td style="font-size:12px;color:var(--muted2)">${(s.registered_at||'').substring(0,10)||'–'}</td>
+      <td><button class="btn btn-d btn-sm" onclick="delStudent('${sid}')">Delete</button></td>
+    </tr>`).join('');
+}
+
+async function delStudent(sid) {
+  if (!confirm(`Delete student ${sid} and all their data?`)) return;
+  const d = await api('/api/students/'+sid, 'DELETE');
+  if (d.ok) { toast('Deleted', 'ok'); loadStudents(); loadHeaderStats(); }
+  else toast(d.error, 'err');
+}
+
+// ── Records ───────────────────────────────────────────────────────────────────
+async function loadRecords() {
+  const date = document.getElementById('rec-date').value;
+  const data = await api('/api/attendance?date=' + date);
+  const tbody = document.getElementById('rec-tbody');
+  if (!data.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted2);padding:24px">No records for ${date}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.map((r,i) => {
+    const method = r.method || 'face';
+    const mc = method==='face' ? 'm-face' : method==='voice' ? 'm-voice' : 'm-manual';
+    const ml = method==='face' ? '👁 Face'  : method==='voice' ? '🎤 Voice' : '⌨ Manual';
+    return `<tr>
+      <td style="color:var(--muted2);font-size:12px">${i+1}</td>
+      <td><span style="font-family:var(--mono);font-size:12px">${r.student_id}</span></td>
+      <td style="font-weight:500">${r.name}</td>
+      <td style="color:var(--muted2)">${r.class||'–'}</td>
+      <td style="font-family:var(--mono);color:var(--green)">${r.time}</td>
+      <td><span class="method-badge ${mc}">${ml}</span></td>
+      <td style="font-family:var(--mono);font-size:12px;color:var(--muted2)">${r.confidence}</td>
+    </tr>`;
+  }).join('');
+}
+
+function exportCSV() {
+  window.location.href = '/api/attendance/export?date=' + document.getElementById('rec-date').value;
+}
+async function clearRecords() {
+  const date = document.getElementById('rec-date').value;
+  if (!confirm(`Clear all attendance for ${date}?`)) return;
+  const d = await api('/api/attendance/clear', 'POST', {date});
+  if (d.ok) { toast('Cleared', 'ok'); loadRecords(); loadHeaderStats(); }
+}
+
+// ── Train ─────────────────────────────────────────────────────────────────────
+async function trainModel() {
+  const btn = document.getElementById('btn-train');
+  const log = document.getElementById('train-log');
+  btn.disabled = true; btn.textContent = '⏳ Training…';
+  log.innerHTML = '<span style="color:var(--muted2)">Training model, please wait…</span>';
+  const d = await api('/api/train', 'POST');
+  btn.disabled = false; btn.textContent = '🧠 Train Now';
+  if (d.ok) {
+    log.innerHTML = `<span style="color:var(--green)">✅ ${d.message}</span>`;
+    toast(d.message, 'ok'); loadHeaderStats();
+  } else {
+    log.innerHTML = `<span style="color:var(--red)">✖ ${d.message}</span>`;
+    toast(d.message, 'err');
+  }
+}
+
+// ── Stats / Dashboard ─────────────────────────────────────────────────────────
+async function loadHeaderStats() {
+  const d = await api('/api/stats');
+  document.getElementById('h-total').textContent   = d.total_students;
+  document.getElementById('h-present').textContent = d.present_today;
+  document.getElementById('h-absent').textContent  = d.absent_today;
+  document.getElementById('s-total').textContent   = d.total_students;
+  document.getElementById('s-present').textContent = d.present_today;
+  document.getElementById('s-absent').textContent  = d.absent_today;
+  const ms = document.getElementById('s-model');
+  ms.textContent = d.model_trained ? '✅' : '⚠️';
+  document.getElementById('s-model-sub').textContent = d.model_trained ? 'Ready' : 'Not trained';
+}
+
+async function loadDashboard() {
+  await loadHeaderStats();
+  const [students, attendance] = await Promise.all([api('/api/students'), api('/api/attendance?date='+today)]);
+  allStudents = students;
+  Object.entries(students).forEach(([sid,s]) => { if (s.thumb) thumbCache[sid] = s.thumb; });
+
+  const presentIds = new Set(attendance.map(r => r.student_id));
+  const absent = Object.entries(students).filter(([sid]) => !presentIds.has(sid));
+  const el = document.getElementById('absent-pills');
+  el.innerHTML = absent.length
+    ? absent.map(([sid,s]) => `<span class="apill">${s.name} <span style="opacity:.5;font-size:11px">${sid}</span></span>`).join('')
+    : '<span style="color:var(--green);font-size:13px">🎉 All students present!</span>';
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+loadDashboard();
+// Pre-load voices for TTS
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+  window.speechSynthesis.getVoices();
+}
+setInterval(loadHeaderStats, 30000);
+</script>
+</body>
+</html>
